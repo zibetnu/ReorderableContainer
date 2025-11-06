@@ -133,7 +133,22 @@ func _process(delta):
 		_on_sort_children(delta)
 
 
-func _handle_input(delta): 
+func reorder_child(from: int, to: int) -> Error:
+	if _is_hold:
+		return ERR_LOCKED
+
+	var child := get_child(from) as Control
+	if child == null:
+		return FAILED
+
+	move_child(child, to)
+	reordered.emit(from, to)
+	_is_using_process = true
+	child.z_index = 1
+	return OK
+
+
+func _handle_input(delta):
 	if scroll_container != null and _is_press and not _is_hold:
 		var scroll_point = scroll_container.scroll_vertical if is_vertical else scroll_container.scroll_horizontal
 		if _current_duration == 0:
@@ -156,10 +171,8 @@ func _on_start_dragging():
 
 
 func _on_stop_dragging():
-	_focus_child.z_index = 0
-	var focus_child_index := _focus_child.get_index()
-	move_child(_focus_child, _drop_zone_index)
-	reordered.emit(focus_child_index, _drop_zone_index)
+	var error: Error = reorder_child(_focus_child.get_index(), _drop_zone_index)
+	assert(error == OK)
 	_focus_child = null
 	_drop_zone_index = -1
 	if _is_smooth_scroll:
@@ -290,6 +303,10 @@ func _adjust_child_rect(delta: float = -1.0):
 	# ( return to adjust when sort_children signal is emitted)
 	if not is_animating and _focus_child == null:
 		_is_using_process = false
+		for _child in get_children():
+			var child := _child as Control
+			if child != null:
+				child.z_index = 0
 
 
 func _adjust_drop_zone_rect():
