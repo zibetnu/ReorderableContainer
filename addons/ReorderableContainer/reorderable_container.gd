@@ -117,7 +117,7 @@ func _process(delta):
 	if Engine.is_editor_hint(): return	
 	
 	_handle_input(delta)
-	if _current_duration >= hold_duration != _is_hold:
+	if _is_press and _current_duration >= hold_duration != _is_hold:
 		_is_hold = _current_duration >= hold_duration
 		if _is_hold:
 			_on_start_dragging()
